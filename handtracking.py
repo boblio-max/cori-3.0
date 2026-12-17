@@ -102,6 +102,14 @@ def draw_center_points(frame: np.ndarray, result: vision.HandLandmarkerResult) -
         cv2.line(frame, (center_x, center_y), (center_hand_x, center_y), (255, 255, 255), 1, cv2.LINE_AA)
         cv2.line(frame, (center_hand_x, center_y), (center_hand_x, center_hand_y), (255, 255, 255), 1, cv2.LINE_AA)
         
+def apply_cosine(a: int, b: int, c: int) -> float:
+    theta = np.arccos((a**2 + b**2 - c**2) / (2 * a * b))
+    return np.degrees(theta)
+
+def get_distance(a: tuple[int, int], b: tuple[int, int]) -> float:
+    """Calculate the Euclidean distance between two points."""
+    return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
+
 def calculate_distance(frame: np.ndarray, result: vision.HandLandmarkerResult) -> float:
     """Calculate the distance between the center of the frame and the center of the hand."""
     h, w = frame.shape[:2]
@@ -111,9 +119,18 @@ def calculate_distance(frame: np.ndarray, result: vision.HandLandmarkerResult) -
         # Calculate the center point of the hand landmarks
         center_hand_x = int(sum(lm.x for lm in hand) / len(hand) * w)
         center_hand_y = int(sum(lm.y for lm in hand) / len(hand) * h)
+        
+        theta = apply_cosine(
+            get_distance((center_x, h),(center_x, 0)), 
+            get_distance((center_x, 0), (center_hand_x, center_hand_y)), 
+            get_distance((center_hand_x, center_hand_y), (center_x, h))
+            )
+        
         # Calculate Euclidean distance
         distance = ((center_hand_x - center_x) ** 2 + (center_hand_y - center_y) ** 2) ** 0.5
-        return distance
+        return distance, theta
+    
+
     return float('inf')  # Return infinity if no hands are detected
 
 def print_hands(result: vision.HandLandmarkerResult) -> None:
@@ -167,7 +184,8 @@ def run(
 
             if result.hand_landmarks:
                 draw_hands(frame, result)
-                print(f"Distance: {calculate_distance(frame, result):.2f}")
+                distance, theta = calculate_distance(frame, result)
+                print(f"Distance: {distance:.2f}, Angle: {theta:.2f}")
                 draw_center_points(frame, result)
                 if verbose:
                     print_hands(result)

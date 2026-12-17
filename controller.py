@@ -11,4 +11,14 @@ def move_servo_smooth(servo, initial_pos, final_pos, duration=1.0, steps=100):
         kit.servo[servo].angle = pos
         time.sleep(duration / steps)
     return final_pos
-    
+
+def generate_servo_pos(theta):
+    servo_poses = [0,0,0,0]
+    i = 0
+    while theta > 0:
+        if theta <= 90:
+            servo_poses[i] = theta
+        else:
+            servo_poses[i] = 90
+        theta -= 90
+        i += 1
